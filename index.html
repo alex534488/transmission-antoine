@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Transmission pour Antoine</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=News+Cycle:wght@400;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #ffe81f;
+    --blue: #4bd5ee;
+    --red: #ff2a2a;
+    --green: #39ff7a;
+    --text: #e8eef5;
+    --dim: #8a97a8;
+    --panel: rgba(10, 16, 28, 0.82);
+    --line: rgba(75, 213, 238, 0.35);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; color: var(--text); overflow: hidden; }
+  body { font-family: "News Cycle", "Arial Narrow", Arial, sans-serif; font-size: 18px; }
+  #stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  .screen { position: fixed; inset: 0; z-index: 1; display: none; flex-direction: column; align-items: center; justify-content: center; padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom)); }
+  .screen.active { display: flex; }
+  .scroll { overflow-y: auto; justify-content: flex-start; }
+
+  button { font-family: "Orbitron", sans-serif; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; border: 0; }
+  .btn { background: transparent; color: var(--gold); border: 2px solid var(--gold); border-radius: 999px; padding: 14px 26px; font-size: 15px; box-shadow: 0 0 18px rgba(255,232,31,.25), inset 0 0 12px rgba(255,232,31,.12); transition: transform .1s; }
+  .btn:active { transform: scale(.96); }
+  .btn.blue { color: var(--blue); border-color: var(--blue); box-shadow: 0 0 18px rgba(75,213,238,.25), inset 0 0 12px rgba(75,213,238,.12); }
+  .btn.ghost { color: var(--dim); border-color: transparent; box-shadow: none; font-size: 12px; padding: 8px 12px; }
+
+  /* ---------- Intro ---------- */
+  #intro .incoming { font-family: "Orbitron", sans-serif; color: var(--blue); letter-spacing: .3em; font-size: 12px; text-transform: uppercase; margin-bottom: 10px; animation: blink 1.2s steps(2) infinite; }
+  #intro h1 { font-family: "Orbitron", sans-serif; font-weight: 800; color: var(--gold); text-align: center; font-size: clamp(26px, 8vw, 44px); line-height: 1.1; margin: 0 0 30px; text-shadow: 0 0 20px rgba(255,232,31,.35); }
+  #intro p { color: var(--dim); text-align: center; max-width: 320px; margin: 22px 0 0; font-size: 15px; }
+  @keyframes blink { 50% { opacity: .25; } }
+
+  /* ---------- Long time ago + crawl ---------- */
+  #longago { color: var(--blue); font-size: clamp(20px, 5.5vw, 30px); text-align: center; line-height: 1.4; opacity: 0; max-width: 520px; }
+  #longago.show { animation: fadeinout 4.6s ease forwards; }
+  @keyframes fadeinout { 0% { opacity: 0 } 15% { opacity: 1 } 80% { opacity: 1 } 100% { opacity: 0 } }
+  #crawl { perspective: 340px; overflow: hidden; padding: 0; justify-content: flex-end; }
+  #crawl .fade { position: absolute; left: 0; right: 0; top: 0; height: 45%; background: linear-gradient(#000 20%, transparent); z-index: 2; pointer-events: none; }
+  #crawl .track { transform-origin: 50% 100%; transform: rotateX(24deg); width: min(92vw, 560px); }
+  #crawl .content { color: var(--gold); font-weight: 700; text-align: justify; font-size: clamp(22px, 6vw, 34px); line-height: 1.45; transform: translateY(100%); }
+  #crawl.go .content { animation: crawl 42s linear forwards; }
+  #crawl .content .ep, #crawl .content h2 { text-align: center; margin: 0; }
+  #crawl .content .ep { font-size: .8em; }
+  #crawl .content h2 { font-size: 1.5em; margin: 6px 0 30px; letter-spacing: .02em; }
+  @keyframes crawl { from { transform: translateY(100%); } to { transform: translateY(-220%); } }
+  #crawl .skip { position: absolute; bottom: max(18px, env(safe-area-inset-bottom)); right: 14px; z-index: 3; }
+
+  /* ---------- Quiz ---------- */
+  #quiz { justify-content: flex-start; }
+  .hud { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .hud .label { font-family: "Orbitron", sans-serif; font-size: 11px; letter-spacing: .2em; color: var(--blue); white-space: nowrap; }
+  .saber { flex: 1; height: 10px; display: flex; align-items: center; }
+  .hilt { width: 34px; height: 12px; border-radius: 3px; background: linear-gradient(#ccc, #555 50%, #999); box-shadow: inset -4px 0 0 #222, inset -9px 0 0 #aaa, inset -12px 0 0 #222; flex: none; }
+  .blade { height: 6px; border-radius: 0 6px 6px 0; background: #fff; box-shadow: 0 0 6px #fff, 0 0 12px var(--blue), 0 0 22px var(--blue); width: 0; transition: width .6s cubic-bezier(.2,.9,.3,1.2); }
+  .card { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; backdrop-filter: blur(4px); box-shadow: 0 0 40px rgba(75,213,238,.08); }
+  .card.shake { animation: shake .4s; }
+  @keyframes shake { 20%,60% { transform: translateX(-9px); } 40%,80% { transform: translateX(9px); } }
+  .card.win { border-color: var(--green); box-shadow: 0 0 30px rgba(57,255,122,.35); }
+  .media { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; display: flex; align-items: center; justify-content: center; }
+  .media img { width: 100%; height: 100%; object-fit: cover; }
+  .media .loading { position: absolute; color: var(--dim); font-size: 13px; letter-spacing: .2em; text-transform: uppercase; font-family: "Orbitron", sans-serif; }
+  .sound-box { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+  .bars { display: flex; gap: 5px; align-items: center; height: 46px; }
+  .bars i { width: 6px; height: 8px; background: var(--blue); border-radius: 3px; box-shadow: 0 0 8px var(--blue); transition: height .08s; }
+  .q-num { font-family: "Orbitron", sans-serif; color: var(--gold); font-size: 12px; letter-spacing: .25em; margin: 16px 0 6px; }
+  .q-text { font-size: 21px; line-height: 1.35; margin: 0 0 14px; }
+  form { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; min-width: 0; font: inherit; font-size: 20px; color: #fff; background: rgba(0,0,0,.55); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; outline: none; }
+  input[type=text]:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(75,213,238,.2); }
+  input[type=text]:disabled { opacity: .7; }
+  .send { background: var(--gold); color: #000; border-radius: 12px; padding: 0 16px; font-size: 13px; }
+  .feedback { min-height: 26px; margin-top: 12px; font-size: 18px; line-height: 1.35; }
+  .feedback.bad { color: #ff8a8a; }
+  .feedback.good { color: var(--green); }
+  .hint { margin-top: 8px; color: var(--blue); font-size: 16px; display: none; }
+  .hint.show { display: block; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; gap: 10px; min-height: 48px; }
+  .hidden { display: none !important; }
+
+  /* ---------- Final ---------- */
+  #final { justify-content: flex-start; text-align: center; }
+  #final h1 { font-family: "Orbitron", sans-serif; color: var(--gold); font-size: clamp(22px, 7vw, 36px); margin: 8px 0 4px; text-shadow: 0 0 18px rgba(255,232,31,.4); }
+  #final .sub { color: var(--dim); margin: 0 0 18px; }
+  .big-saber { display: flex; align-items: center; justify-content: center; margin: 4px 0 22px; width: 100%; max-width: 560px; }
+  .big-saber .hilt { width: 70px; height: 20px; }
+  .big-saber .blade { height: 11px; width: 0; background: #fff; box-shadow: 0 0 8px #fff, 0 0 18px var(--red), 0 0 40px var(--red), 0 0 70px var(--red); transition: width 1.1s cubic-bezier(.2,.9,.2,1); }
+  .big-saber.on .blade { width: calc(100% - 90px); }
+  .voucher { position: relative; width: 100%; max-width: 520px; border-radius: 18px; padding: 22px 20px; background: radial-gradient(circle at 20% 0%, #2a2410, #0c0b06 70%); border: 2px dashed var(--gold); box-shadow: 0 0 40px rgba(255,232,31,.2); opacity: 0; transform: scale(.85); transition: all .7s cubic-bezier(.2,.9,.3,1.3); }
+  .voucher.show { opacity: 1; transform: none; }
+  .voucher .tag { font-family: "Orbitron", sans-serif; font-size: 11px; letter-spacing: .35em; color: var(--gold); }
+  .voucher .amount { font-family: "Orbitron", sans-serif; font-weight: 800; font-size: clamp(56px, 20vw, 96px); color: var(--gold); line-height: 1; margin: 10px 0 4px; text-shadow: 0 0 26px rgba(255,232,31,.55); }
+  .voucher .what { font-size: 22px; margin: 0 0 12px; }
+  .voucher .fine { color: var(--dim); font-size: 15px; margin: 0 0 18px; line-height: 1.4; }
+  .voucher .from { font-style: italic; color: #d8c98a; margin: 14px 0 0; }
+  .shops { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+  .shops a { text-decoration: none; display: block; }
+  .music { width: 100%; max-width: 520px; margin: 22px 0 30px; }
+  .music .yt { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 12px; margin-top: 12px; }
+  .score { color: var(--blue); font-family: "Orbitron", sans-serif; font-size: 12px; letter-spacing: .2em; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+
+<!-- 1. Start (a tap is needed so phones allow sound) -->
+<section id="intro" class="screen active">
+  <div class="incoming">● Transmission entrante</div>
+  <h1 id="introTitle">Message pour<br>Antoine</h1>
+  <button class="btn" id="startBtn">Ouvrir la transmission</button>
+  <p>Monte le son 🔊</p>
+</section>
+
+<!-- 2. "A long time ago" -->
+<section id="longagoScreen" class="screen">
+  <div id="longago">Il y a bien longtemps, dans une galaxie lointaine, très lointaine…</div>
+</section>
+
+<!-- 3. Opening crawl -->
+<section id="crawl" class="screen">
+  <div class="fade"></div>
+  <div class="track"><div class="content" id="crawlContent"></div></div>
+  <button class="btn ghost skip" id="skipCrawl">Passer ›</button>
+</section>
+
+<!-- 4. Quiz -->
+<section id="quiz" class="screen scroll">
+  <div class="hud">
+    <span class="label" id="progressLabel">1 / 7</span>
+    <div class="saber"><div class="hilt"></div><div class="blade" id="progressBlade"></div></div>
+  </div>
+  <div class="card" id="card">
+    <div class="media" id="media"></div>
+    <div class="q-num" id="qNum">ÉPREUVE 1</div>
+    <p class="q-text" id="qText"></p>
+    <form id="answerForm" autocomplete="off">
+      <input type="text" id="answer" placeholder="Ta réponse…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="send">
+      <button class="send" type="submit" id="sendBtn">OK</button>
+    </form>
+    <div class="feedback" id="feedback"></div>
+    <div class="hint" id="hint"></div>
+    <div class="row">
+      <button class="btn ghost hidden" id="revealBtn" type="button">Révéler la réponse</button>
+      <span></span>
+      <button class="btn blue hidden" id="nextBtn" type="button">Suivant ›</button>
+    </div>
+  </div>
+</section>
+
+<!-- 5. Reward -->
+<section id="final" class="screen scroll">
+  <div class="score" id="finalScore"></div>
+  <h1>Que la Force soit avec toi</h1>
+  <p class="sub">Tu as passé les épreuves du Jedi. Voici ta récompense…</p>
+  <div class="big-saber" id="bigSaber"><div class="hilt"></div><div class="blade"></div></div>
+  <div class="voucher" id="voucher">
+    <div class="tag">BON CADEAU · CODE GALACTIQUE</div>
+    <div class="amount" id="amount">50 $</div>
+    <p class="what">pour ton sabre laser</p>
+    <p class="fine" id="fine"></p>
+    <div class="shops" id="shops"></div>
+    <p class="from" id="from"></p>
+  </div>
+  <div class="music">
+    <button class="btn blue" id="musicBtn">🎺 Musique de la victoire</button>
+    <div id="musicSlot"></div>
+  </div>
+</section>
+
+<script>
+/* =====================================================================
+   SETTINGS: edit everything here
+   ===================================================================== */
+const CONFIG = {
+  recipient: "Antoine",
+  giver: "Alex",
+  amount: "50 $",
+  voucherText: "Alex paie 50 $ sur le sabre de ton choix. Choisis-le, montre-lui ce bon, et la contribution de l'Alliance est à toi.",
+  signature: "— Ton cousin Alex. Joyeux Noël, et que la Force soit avec toi.",
+  // Shops shown on the voucher (first one is the main button).
+  shops: [
+    // TODO Alex: replace the first url with the Vader saber page you found.
+    { label: "Choisir mon sabre", url: "https://saberforge.com/" },
+    { label: "Autre forge : Vader's Vault", url: "https://vadersvault.com/" },
+  ],
+  // Victory music (YouTube video id): Throne Room & Finale, conducted by John Williams.
+  victoryVideo: "8uykDDIT9L0",
+  crawl: {
+    episode: "ÉPISODE L",
+    title: "LE RÉVEIL DU CADEAU",
+    paragraphs: [
+      "C'est une période de festivités dans la galaxie. Les cadeaux s'empilent sous les sapins, et la Force est puissante dans la famille.",
+      "Le jeune ANTOINE, fan légendaire de la saga, se prépare à rejoindre les fans de toute la galaxie pour célébrer les cinquante ans de l'épopée.",
+      "Mais avant de recevoir sa récompense, il doit prouver sa valeur. Sept épreuves l'attendent. Seul un vrai Jedi saura y répondre…",
+    ],
+  },
+};
+
+const GIF = id => `https://i.giphy.com/media/${id}/giphy.gif`;
+
+/* Each question:
+   - answers: accepted answers (case, accents, punctuation and small typos don't matter)
+   - number: if set, any answer containing this number (digits or French/English words) is right
+   - traps: wrong answers that deserve a special reply
+   - media: { gif } or { sound: "r2" }; reveal: optional GIF shown after the answer */
+const QUESTIONS = [
+  {
+    media: { gif: GIF("xTiIzJSKB4l7xTouE8") },
+    text: "Obi-Wan vient d'atterrir devant un général cyborg qui collectionne les sabres laser. Qu'est-ce que le général lui répond ?",
+    answers: ["general kenobi", "général kenobi", "general kenobi you are a bold one"],
+    hint: "C'est Grievous qui parle… et il l'appelle par son grade.",
+    reveal: "« General Kenobi ! »",
+  },
+  {
+    media: { gif: GIF("xT9DPpf0zTqRASyzTi") },
+    text: "La réplique la plus mal citée du cinéma. Quel est le VRAI premier mot de Vader, juste avant « I am your father » ?",
+    answers: ["no", "non"],
+    traps: { "luke": "Haha, le piège classique ! Vader ne dit jamais « Luke » dans cette réplique.", "luke i am your father": "Haha, le piège classique ! Vader ne dit jamais « Luke » dans cette réplique." },
+    hint: "Ce n'est PAS « Luke ». C'est une réponse à ce que Luke vient de dire.",
+    reveal: "« No. I am your father. »",
+  },
+  {
+    media: { gif: GIF("gPctdETbo6xfinPjEO") },
+    text: "Le Commandant Cody reçoit un appel de Palpatine. « It will be done, my lord. » Quel est le numéro de l'ordre ?",
+    answers: ["order 66", "ordre 66"],
+    number: 66,
+    hint: "Deux chiffres pareils. Celui qui fait peur… mais une fois de moins.",
+    reveal: "L'Ordre 66.",
+  },
+  {
+    media: { gif: GIF("93lAsxsekFNIMYegSC") },
+    text: "Han Solo se vante que le Faucon Millenium a fait le raid de Kessel en moins de combien de parsecs ?",
+    answers: ["12", "douze", "twelve", "12 parsecs"],
+    number: 12,
+    hint: "Entre 10 et 15. Une douzaine, quoi.",
+    reveal: "Moins de 12 parsecs.",
+    revealGif: GIF("26nfqrDVHgus0tEOI"),
+  },
+  {
+    media: { sound: "r2" },
+    text: "Écoute bien (touche ▶). Qui parle ?",
+    answers: ["r2d2", "r2 d2", "r2", "d2r2", "d2 r2", "artoo", "artoo detoo", "r2-d2"],
+    hint: "Petit, bleu et blanc, et il a très mauvais caractère.",
+    reveal: "R2-D2 (D2-R2 en version française) !",
+    revealGif: GIF("3o84sGlteRWz9tAhig"),
+  },
+  {
+    media: { gif: GIF("l3fZBXlQfKQ0Ku0ta") },
+    text: "Luke regarde le double coucher de soleil. Sur quelle planète est-il ?",
+    answers: ["tatooine", "tatouine"],
+    hint: "Une planète désertique, loin de tout… la même que celle d'Anakin.",
+    reveal: "Tatooine.",
+  },
+  {
+    media: { gif: GIF("X7ETc7PHWOnkpncTFT") },
+    text: "Dernière épreuve, Padawan : de quelle couleur est le sabre laser de Mace Windu ?",
+    answers: ["violet", "mauve", "purple", "pourpre", "mauve violet", "violette", "lilas", "magenta"],
+    hint: "Mélange le rouge des Sith et le bleu des Jedi…",
+    reveal: "Violet ! Samuel L. Jackson l'a exigé pour se repérer dans les batailles.",
+    revealGif: GIF("xTiIzRCKNHzcBflO0g"),
+  },
+];
+
+/* =====================================================================
+   Answer matching (forgiving)
+   ===================================================================== */
+function normalize(s) {
+  return s.toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")   // accents
+    .replace(/[''`]/g, " ")
+    .replace(/[^a-z0-9 ]+/g, " ")                        // punctuation
+    .replace(/\b(le|la|les|l|un|une|the|a|c est|cest|it s|its|du|de|d)\b/g, " ")
+    .replace(/([a-z])\1+/g, "$1")                         // "hellooo" -> "helo" (letters only)
+    .replace(/\s+/g, " ").trim();
+}
+function compact(s) { return s.replace(/ /g, ""); }
+function levenshtein(a, b) {
+  const m = a.length, n = b.length;
+  const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
+  for (let j = 1; j <= n; j++) d[0][j] = j;
+  for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++)
+    d[i][j] = Math.min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + (a[i-1] === b[j-1] ? 0 : 1));
+  return d[m][n];
+}
+function allowedTypos(len, s = "") { if (/\d/.test(s)) return 0; return len <= 3 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : 3; }
+
+const NUMBER_WORDS = {
+  "douze": 12, "twelve": 12, "onze": 11, "treize": 13,
+  "soixante six": 66, "soixantesix": 66, "sixty six": 66, "sixtysix": 66,
+};
+function extractNumbers(norm) {
+  const out = (norm.match(/\d+/g) || []).map(Number);
+  const c = compact(norm);
+  for (const [w, v] of Object.entries(NUMBER_WORDS)) if (norm.includes(w) || c.includes(compact(w))) out.push(v);
+  return out;
+}
+
+function isCorrect(q, raw) {
+  const input = normalize(raw);
+  if (!input) return false;
+  if (q.number !== undefined) {
+    const nums = extractNumbers(input);
+    if (nums.length) return nums.includes(q.number);
+  }
+  const ci = compact(input);
+  for (const ans of q.answers) {
+    const a = normalize(ans), ca = compact(a);
+    if (!ca) continue;
+    if (ci === ca) return true;
+    if (ca.length >= 4 && levenshtein(ci, ca) <= allowedTypos(ca.length, ca)) return true;
+    // the answer appears inside a longer sentence ("c'est Tatooine je pense")
+    if (ca.length >= 4 && ci.includes(ca)) return true;
+    // the answer appears as a whole word, with a typo or not
+    const words = input.split(" ");
+    const aw = a.split(" ").length;
+    for (let i = 0; i + aw <= words.length; i++) {
+      const chunk = words.slice(i, i + aw).join("");
+      if (chunk === ca) return true;
+      if (ca.length >= 4 && levenshtein(chunk, ca) <= allowedTypos(ca.length, ca)) return true;
+    }
+  }
+  return false;
+}
+function trapReply(q, raw) {
+  if (!q.traps) return null;
+  const ci = compact(normalize(raw));
+  for (const [k, v] of Object.entries(q.traps)) if (compact(normalize(k)) === ci) return v;
+  return null;
+}
+
+/* =====================================================================
+   Sound (all generated in the browser: no files needed)
+   ===================================================================== */
+let ctx, master, humNodes = null;
+function audio() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination);
+  }
+  if (ctx.state === "suspended") ctx.resume();
+  return ctx;
+}
+function noiseBuffer(sec) {
+  const b = ctx.createBuffer(1, ctx.sampleRate * sec, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+function startHum() {
+  audio(); if (humNodes) return;
+  const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420; lp.connect(g);
+  const o1 = ctx.createOscillator(); o1.type = "sawtooth"; o1.frequency.value = 90;
+  const o2 = ctx.createOscillator(); o2.type = "sawtooth"; o2.frequency.value = 91.5;
+  const lfo = ctx.createOscillator(); lfo.frequency.value = 0.35;
+  const lfoG = ctx.createGain(); lfoG.gain.value = 4; lfo.connect(lfoG); lfoG.connect(o1.frequency);
+  o1.connect(lp); o2.connect(lp); o1.start(); o2.start(); lfo.start();
+  g.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 1.5);
+  humNodes = { g };
+}
+function ignite(color = "blue") {
+  audio(); const t = ctx.currentTime;
+  const o = ctx.createOscillator(); o.type = "sawtooth";
+  o.frequency.setValueAtTime(color === "red" ? 55 : 70, t);
+  o.frequency.exponentialRampToValueAtTime(color === "red" ? 140 : 180, t + 0.35);
+  o.frequency.exponentialRampToValueAtTime(color === "red" ? 85 : 100, t + 0.9);
+  const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1600, t + 0.3); f.frequency.linearRampToValueAtTime(500, t + 1.2);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + 1.4);
+  const n = ctx.createBufferSource(); n.buffer = noiseBuffer(0.5);
+  const nf = ctx.createBiquadFilter(); nf.type = "bandpass"; nf.frequency.setValueAtTime(800, t); nf.frequency.exponentialRampToValueAtTime(3000, t + 0.3);
+  const ng = ctx.createGain(); ng.gain.setValueAtTime(0.25, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+  o.connect(f); f.connect(g); g.connect(master); n.connect(nf); nf.connect(ng); ng.connect(master);
+  o.start(t); o.stop(t + 1.5); n.start(t);
+}
+function swing() {
+  audio(); const t = ctx.currentTime;
+  const o = ctx.createOscillator(); o.type = "sawtooth";
+  o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(260, t + 0.18); o.frequency.exponentialRampToValueAtTime(90, t + 0.5);
+  const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(400, t); f.frequency.linearRampToValueAtTime(2200, t + 0.18); f.frequency.linearRampToValueAtTime(400, t + 0.5);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.001, t); g.gain.exponentialRampToValueAtTime(0.4, t + 0.15); g.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+  o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 0.6);
+  // little victory chime
+  [784, 1175].forEach((fr, i) => {
+    const c = ctx.createOscillator(), cg = ctx.createGain(); c.type = "triangle"; c.frequency.value = fr;
+    cg.gain.setValueAtTime(0.0001, t + 0.25 + i * 0.12); cg.gain.exponentialRampToValueAtTime(0.18, t + 0.27 + i * 0.12); cg.gain.exponentialRampToValueAtTime(0.0001, t + 0.9 + i * 0.12);
+    c.connect(cg); cg.connect(master); c.start(t + 0.25 + i * 0.12); c.stop(t + 1 + i * 0.12);
+  });
+}
+function blasterMiss() {
+  audio(); const t = ctx.currentTime;
+  const o = ctx.createOscillator(); o.type = "square";
+  o.frequency.setValueAtTime(1400, t); o.frequency.exponentialRampToValueAtTime(120, t + 0.28);
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.3);
+  const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 2500;
+  o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 0.32);
+  if (navigator.vibrate) navigator.vibrate(120);
+}
+// A droid chatting: chirps, whistles and warbles
+function droidTalk(onLevel) {
+  audio(); let t = ctx.currentTime + 0.05; const start = t;
+  const out = ctx.createGain(); out.gain.value = 0.22; out.connect(master);
+  const an = ctx.createAnalyser(); an.fftSize = 64; out.connect(an);
+  const chirp = (f1, f2, dur, type = "sine", wobble = 0) => {
+    const o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    if (wobble) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = wobble; lg.gain.value = f1 * 0.15; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur); }
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.01); g.gain.setValueAtTime(1, t + dur - 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.01); t += dur + 0.02 + Math.random() * 0.05;
+  };
+  const r = (a, b) => a + Math.random() * (b - a);
+  chirp(1800, 3200, 0.09); chirp(2600, 1400, 0.08); chirp(1500, 1500, 0.05, "square"); t += 0.08;
+  for (let i = 0; i < 9; i++) chirp(r(1200, 3500), r(900, 4000), r(0.04, 0.11), Math.random() < .3 ? "square" : "sine");
+  t += 0.12; chirp(900, 2400, 0.35, "sine", 18); t += 0.1;
+  chirp(3200, 1800, 0.07); chirp(2000, 3600, 0.07); chirp(3600, 3600, 0.04); chirp(2400, 1200, 0.22, "sine", 25);
+  t += 0.15; chirp(1600, 4200, 0.18); chirp(4000, 900, 0.3, "triangle");
+  const total = t - start;
+  if (onLevel) {
+    const data = new Uint8Array(an.frequencyBinCount);
+    const tick = () => { an.getByteFrequencyData(data); onLevel(data); if (ctx.currentTime < start + total + 0.1) requestAnimationFrame(tick); else onLevel(null); };
+    tick();
+  }
+}
+// Short brass-like fanfare for the opening and the reward
+function fanfare(big = false) {
+  audio(); const t0 = ctx.currentTime + 0.05;
+  const notes = big
+    ? [[392,0,.18],[392,.2,.18],[392,.4,.18],[523,.6,.9],[659,.6,.9],[784,.6,.9],[523,1.55,.25],[659,1.8,.25],[784,2.05,1.4],[1047,2.05,1.4]]
+    : [[262,0,.5],[392,0,.5],[349,.55,.18],[330,.75,.18],[294,.95,.18],[523,1.15,1.1],[392,1.15,1.1],[262,1.15,1.1]];
+  for (const [f, s, d] of notes) {
+    const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = f;
+    const fl = ctx.createBiquadFilter(); fl.type = "lowpass"; fl.frequency.setValueAtTime(600, t0 + s); fl.frequency.linearRampToValueAtTime(2200, t0 + s + 0.08);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0 + s); g.gain.exponentialRampToValueAtTime(0.09, t0 + s + 0.04); g.gain.setValueAtTime(0.09, t0 + s + d - 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t0 + s + d);
+    o.connect(fl); fl.connect(g); g.connect(master); o.start(t0 + s); o.stop(t0 + s + d + 0.05);
+  }
+}
+
+/* =====================================================================
+   Starfield
+   ===================================================================== */
+(function stars() {
+  const c = document.getElementById("stars"), g = c.getContext("2d");
+  let w, h, pts = [], speed = 0.15;
+  const resize = () => { w = c.width = innerWidth * devicePixelRatio; h = c.height = innerHeight * devicePixelRatio; pts = Array.from({ length: 260 }, () => ({ x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: Math.random() })); };
+  addEventListener("resize", resize); resize();
+  window.hyperspace = (on) => { speed = on ? 4 : 0.15; };
+  (function frame() {
+    g.fillStyle = speed > 1 ? "rgba(0,0,0,.25)" : "#000"; g.fillRect(0, 0, w, h);
+    for (const p of pts) {
+      p.z -= 0.0015 * speed; if (p.z <= 0.02) { p.x = Math.random() * 2 - 1; p.y = Math.random() * 2 - 1; p.z = 1; }
+      const sx = w / 2 + (p.x / p.z) * w * 0.5, sy = h / 2 + (p.y / p.z) * h * 0.5;
+      const r = Math.max(0.4, (1 - p.z) * 2.2) * devicePixelRatio;
+      g.fillStyle = `rgba(255,255,255,${Math.min(1, 1.2 - p.z)})`;
+      if (speed > 1) { const px = w / 2 + (p.x / (p.z + 0.03)) * w * 0.5, py = h / 2 + (p.y / (p.z + 0.03)) * h * 0.5; g.strokeStyle = g.fillStyle; g.lineWidth = r; g.beginPath(); g.moveTo(px, py); g.lineTo(sx, sy); g.stroke(); }
+      else { g.beginPath(); g.arc(sx, sy, r, 0, 7); g.fill(); }
+    }
+    requestAnimationFrame(frame);
+  })();
+})();
+
+/* =====================================================================
+   Flow
+   ===================================================================== */
+const $ = id => document.getElementById(id);
+function show(id) { document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id)); }
+
+$("introTitle").innerHTML = `Message pour<br>${CONFIG.recipient}`;
+document.title = `Transmission pour ${CONFIG.recipient}`;
+$("crawlContent").innerHTML =
+  `<p class="ep">${CONFIG.crawl.episode}</p><h2>${CONFIG.crawl.title}</h2>` +
+  CONFIG.crawl.paragraphs.map(p => `<p>${p}</p>`).join("");
+
+// preload all GIFs early
+[...QUESTIONS.map(q => q.media.gif), ...QUESTIONS.map(q => q.revealGif)].filter(Boolean).forEach(u => { const i = new Image(); i.src = u; });
+
+let crawlTimer;
+$("startBtn").onclick = () => {
+  audio();
+  show("longagoScreen"); $("longago").classList.add("show");
+  setTimeout(() => {
+    show("crawl"); fanfare(false);
+    requestAnimationFrame(() => $("crawl").classList.add("go"));
+    crawlTimer = setTimeout(startQuiz, 30000);
+  }, 4700);
+};
+$("skipCrawl").onclick = () => { clearTimeout(crawlTimer); startQuiz(); };
+
+let qi = 0, tries = 0, solved = 0, done = false;
+function startQuiz() {
+  if (document.getElementById("quiz").classList.contains("active")) return;
+  hyperspace(true); setTimeout(() => hyperspace(false), 900);
+  show("quiz"); startHum(); renderQuestion();
+}
+
+function setMedia(q, afterAnswer) {
+  const m = $("media"); m.innerHTML = "";
+  const gif = afterAnswer && q.revealGif ? q.revealGif : q.media.gif;
+  if (gif) {
+    m.innerHTML = `<span class="loading">Chargement…</span>`;
+    const img = new Image(); img.alt = "";
+    img.onload = () => { m.innerHTML = ""; m.appendChild(img); };
+    img.onerror = () => { m.innerHTML = `<span class="loading">Signal perdu 📡</span>`; };
+    img.src = gif;
+  } else if (q.media.sound) {
+    m.innerHTML = `<div class="sound-box"><div class="bars" id="bars">${"<i></i>".repeat(14)}</div><button class="btn blue" id="playSound" type="button">▶ Écouter</button></div>`;
+    $("playSound").onclick = () => {
+      const bars = [...m.querySelectorAll(".bars i")];
+      droidTalk(data => bars.forEach((b, i) => b.style.height = data ? (8 + (data[i + 6] || 0) / 255 * 40) + "px" : "8px"));
+    };
+  }
+}
+
+function renderQuestion() {
+  const q = QUESTIONS[qi]; tries = 0; done = false;
+  $("card").classList.remove("win");
+  $("progressLabel").textContent = `${qi + 1} / ${QUESTIONS.length}`;
+  $("progressBlade").style.width = (qi / QUESTIONS.length * 100) + "%";
+  $("qNum").textContent = qi === QUESTIONS.length - 1 ? "ÉPREUVE FINALE" : `ÉPREUVE ${qi + 1}`;
+  $("qText").textContent = q.text;
+  $("answer").value = ""; $("answer").disabled = false; $("sendBtn").disabled = false;
+  $("feedback").textContent = ""; $("feedback").className = "feedback";
+  $("hint").textContent = q.hint; $("hint").classList.remove("show");
+  $("revealBtn").classList.add("hidden"); $("nextBtn").classList.add("hidden");
+  setMedia(q, false);
+  $("quiz").scrollTop = 0;
+}
+
+const CHEERS = ["Bien joué, jeune Padawan !", "La Force est puissante en toi.", "Impressionnant. Très impressionnant.", "C'est exact !", "Un vrai Jedi !", "Parfait !", "Maître Yoda serait fier."];
+function finishQuestion(won) {
+  const q = QUESTIONS[qi]; done = true;
+  $("answer").disabled = true; $("sendBtn").disabled = true;
+  $("revealBtn").classList.add("hidden"); $("hint").classList.remove("show");
+  $("feedback").className = "feedback " + (won ? "good" : "");
+  $("feedback").textContent = (won ? CHEERS[qi % CHEERS.length] + " " : "La réponse : ") + q.reveal;
+  if (won) { solved++; $("card").classList.add("win"); swing(); }
+  if (q.revealGif) setMedia(q, true);
+  $("progressBlade").style.width = ((qi + 1) / QUESTIONS.length * 100) + "%";
+  $("nextBtn").textContent = qi === QUESTIONS.length - 1 ? "Ma récompense ›" : "Suivant ›";
+  $("nextBtn").classList.remove("hidden");
+  $("answer").blur();
+}
+
+$("answerForm").onsubmit = e => {
+  e.preventDefault(); if (done) return;
+  const raw = $("answer").value; if (!raw.trim()) return;
+  const q = QUESTIONS[qi];
+  if (isCorrect(q, raw)) return finishQuestion(true);
+  tries++;
+  blasterMiss();
+  const card = $("card"); card.classList.remove("shake"); void card.offsetWidth; card.classList.add("shake");
+  $("feedback").className = "feedback bad";
+  $("feedback").textContent = trapReply(q, raw) || ["Hmm, pas tout à fait…", "Non… essaie encore.", "Ce n'est pas la réponse que tu cherches."][Math.min(tries - 1, 2)];
+  if (tries >= 1) $("hint").classList.add("show");
+  if (tries >= 2) $("revealBtn").classList.remove("hidden");
+  $("answer").select();
+};
+$("revealBtn").onclick = () => finishQuestion(false);
+$("nextBtn").onclick = () => {
+  if (qi < QUESTIONS.length - 1) { qi++; hyperspace(true); setTimeout(() => hyperspace(false), 500); renderQuestion(); }
+  else showFinal();
+};
+
+function showFinal() {
+  show("final");
+  if (humNodes) humNodes.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
+  $("finalScore").textContent = `${solved} / ${QUESTIONS.length} ÉPREUVES RÉUSSIES`;
+  if (solved === QUESTIONS.length) $("finalScore").textContent = `${solved} / ${QUESTIONS.length} : SANS FAUTE, MAÎTRE JEDI`;
+  $("amount").textContent = CONFIG.amount;
+  $("fine").textContent = CONFIG.voucherText;
+  $("from").textContent = CONFIG.signature;
+  $("shops").innerHTML = CONFIG.shops.map((s, i) =>
+    `<a href="${s.url}" target="_blank" rel="noopener"><button class="btn ${i ? "blue" : ""}" style="width:100%;${i ? "font-size:12px;padding:11px" : ""}">${s.label}</button></a>`).join("");
+  setTimeout(() => { ignite("red"); $("bigSaber").classList.add("on"); }, 400);
+  setTimeout(() => { $("voucher").classList.add("show"); fanfare(true); }, 1500);
+}
+$("musicBtn").onclick = () => {
+  $("musicSlot").innerHTML = `<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${CONFIG.victoryVideo}?autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+  $("musicBtn").classList.add("hidden");
+};
+
+// Test shortcuts for Alex: add #q3 to the address to jump to question 3, or #fin for the reward.
+(function testHash() {
+  const h = location.hash;
+  if (h === "#fin") { audio(); showFinal(); }
+  else if (/^#q\d+$/.test(h)) { qi = Math.min(QUESTIONS.length, +h.slice(2)) - 1; show("quiz"); renderQuestion(); }
+})();
+</script>
+</body>
+</html>
