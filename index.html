@@ -58,7 +58,22 @@
   #quiz { justify-content: flex-start; }
   .hud { width: 100%; max-width: 560px; display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
   .hud .label { font-family: "Orbitron", sans-serif; font-size: 11px; letter-spacing: .2em; color: var(--blue); white-space: nowrap; }
-  .saber { flex: 1; height: 10px; display: flex; align-items: center; }
+  .saber-svg { width: 100%; height: auto; overflow: visible; display: block; }
+  .saber-svg .piece { opacity: .13; transition: opacity .3s; transform-box: fill-box; transform-origin: center; }
+  .saber-svg .piece.next { opacity: .5; animation: pulse 1.3s ease-in-out infinite; }
+  .saber-svg .piece.on { opacity: 1; animation: snap .55s cubic-bezier(.2,1.6,.4,1); }
+  .saber-svg .piece.on.crystal { animation: snap .55s cubic-bezier(.2,1.6,.4,1), kyber 1.6s ease-in-out .5s infinite; }
+  .saber-svg .blade { transform-box: fill-box; transform-origin: left center; transform: scaleX(0); transition: transform 1.1s cubic-bezier(.15,.9,.2,1); }
+  .saber-svg.lit .blade { transform: scaleX(1); }
+  @keyframes snap { 0% { opacity: 0; transform: translateY(-22px) scale(1.4); } 60% { opacity: 1; } 100% { transform: none; } }
+  @keyframes pulse { 50% { opacity: .22; } }
+  @keyframes kyber { 50% { filter: drop-shadow(0 0 6px #ff2a2a) brightness(1.6); } }
+  .hud { flex-direction: column; align-items: center; gap: 4px; }
+  .hud .saber-wrap { width: 100%; max-width: 400px; }
+  .flash { position: fixed; inset: 0; z-index: 50; pointer-events: none; background: radial-gradient(circle, #fff 0%, #ff3030 45%, rgba(255,0,0,0) 75%); opacity: 0; }
+  .flash.go { animation: flash 1.1s ease-out; }
+  @keyframes flash { 0% { opacity: 0; } 12% { opacity: .95; } 100% { opacity: 0; } }
+  .shake-screen { animation: shake .45s; }
   .hilt { width: 34px; height: 12px; border-radius: 3px; background: linear-gradient(#ccc, #555 50%, #999); box-shadow: inset -4px 0 0 #222, inset -9px 0 0 #aaa, inset -12px 0 0 #222; flex: none; }
   .blade { height: 6px; border-radius: 0 6px 6px 0; background: #fff; box-shadow: 0 0 6px #fff, 0 0 12px var(--blue), 0 0 22px var(--blue); width: 0; transition: width .6s cubic-bezier(.2,.9,.3,1.2); }
   .card { width: 100%; max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 16px; backdrop-filter: blur(4px); box-shadow: 0 0 40px rgba(75,213,238,.08); }
@@ -90,10 +105,7 @@
   #final { justify-content: flex-start; text-align: center; }
   #final h1 { font-family: "Orbitron", sans-serif; color: var(--gold); font-size: clamp(22px, 7vw, 36px); margin: 8px 0 4px; text-shadow: 0 0 18px rgba(255,232,31,.4); }
   #final .sub { color: var(--dim); margin: 0 0 18px; }
-  .big-saber { display: flex; align-items: center; justify-content: center; margin: 4px 0 22px; width: 100%; max-width: 560px; }
-  .big-saber .hilt { width: 70px; height: 20px; }
-  .big-saber .blade { height: 11px; width: 0; background: #fff; box-shadow: 0 0 8px #fff, 0 0 18px var(--red), 0 0 40px var(--red), 0 0 70px var(--red); transition: width 1.1s cubic-bezier(.2,.9,.2,1); }
-  .big-saber.on .blade { width: calc(100% - 90px); }
+  .big-saber { width: 100%; max-width: 560px; margin: 6px 0 24px; }
   .voucher { position: relative; width: 100%; max-width: 520px; border-radius: 18px; padding: 22px 20px; background: radial-gradient(circle at 20% 0%, #2a2410, #0c0b06 70%); border: 2px dashed var(--gold); box-shadow: 0 0 40px rgba(255,232,31,.2); opacity: 0; transform: scale(.85); transition: all .7s cubic-bezier(.2,.9,.3,1.3); }
   .voucher.show { opacity: 1; transform: none; }
   .voucher .tag { font-family: "Orbitron", sans-serif; font-size: 11px; letter-spacing: .35em; color: var(--gold); }
@@ -110,6 +122,7 @@
 </head>
 <body>
 <canvas id="stars"></canvas>
+<div class="flash" id="flash"></div>
 
 <!-- 1. Start (a tap is needed so phones allow sound) -->
 <section id="intro" class="screen active">
@@ -134,8 +147,23 @@
 <!-- 4. Quiz -->
 <section id="quiz" class="screen scroll">
   <div class="hud">
-    <span class="label" id="progressLabel">1 / 7</span>
-    <div class="saber"><div class="hilt"></div><div class="blade" id="progressBlade"></div></div>
+    <span class="label" id="progressLabel">1 / 8</span>
+    <div class="saber-wrap"><svg class="saber-svg" id="saberSvg" viewBox="-2 0 306 60" aria-hidden="true">
+      <defs>
+        <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2f2f2"/><stop offset=".45" stop-color="#9a9a9a"/><stop offset=".55" stop-color="#6e6e6e"/><stop offset="1" stop-color="#c8c8c8"/></linearGradient>
+        <linearGradient id="darkmetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a8a8a"/><stop offset=".5" stop-color="#3a3a3a"/><stop offset="1" stop-color="#6a6a6a"/></linearGradient>
+        <filter id="glow" x="-20%" y="-300%" width="140%" height="700%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+      </defs>
+      <g class="blade" filter="url(#glow)"><rect x="300" y="24" width="296" height="12" rx="6" fill="#ff2a2a"/><rect x="300" y="27" width="292" height="6" rx="3" fill="#fff"/></g>
+      <g class="piece" data-p="0"><circle cx="8" cy="30" r="7" fill="none" stroke="#aaa" stroke-width="3"/><rect x="12" y="17" width="16" height="26" rx="4" fill="url(#darkmetal)"/></g>
+      <g class="piece" data-p="1"><rect x="28" y="17" width="84" height="26" fill="url(#metal)"/><g fill="#111" stroke="#3a3a3a"><rect x="33" y="14" width="8" height="32" rx="2"/><rect x="46" y="14" width="8" height="32" rx="2"/><rect x="59" y="14" width="8" height="32" rx="2"/><rect x="72" y="14" width="8" height="32" rx="2"/><rect x="85" y="14" width="8" height="32" rx="2"/><rect x="98" y="14" width="8" height="32" rx="2"/></g></g>
+      <g class="piece" data-p="2"><rect x="112" y="17" width="68" height="26" fill="url(#metal)"/><rect x="114" y="16" width="4" height="28" fill="#555"/><rect x="174" y="16" width="4" height="28" fill="#555"/></g>
+      <g class="piece" data-p="3"><rect x="180" y="13" width="42" height="34" rx="3" fill="url(#darkmetal)"/><rect x="183" y="46" width="36" height="5" rx="2" fill="#888"/></g>
+      <g class="piece" data-p="4"><rect x="185" y="3" width="32" height="11" rx="2" fill="#151515" stroke="#666"/><circle cx="193" cy="8.5" r="3.2" fill="#e22"/><rect x="200" y="6" width="5" height="5" fill="#777"/><rect x="208" y="6" width="5" height="5" fill="#333" stroke="#777"/></g>
+      <g class="piece" data-p="5"><rect x="222" y="20" width="20" height="20" fill="url(#metal)"/><rect x="230" y="19" width="3" height="22" fill="#444"/></g>
+      <g class="piece" data-p="6"><path d="M242 15 L298 9 L298 51 L242 45 Z" fill="#1e1e1e" stroke="#777" stroke-width="1.5"/><rect x="296" y="8" width="5" height="44" rx="1.5" fill="url(#metal)"/><rect x="258" y="23" width="24" height="14" rx="3" fill="#000" stroke="#555"/></g>
+      <g class="piece crystal" data-p="7"><path d="M270 23.5 L277 30 L270 36.5 L263 30 Z" fill="#ff2a2a" stroke="#ffb0b0" stroke-width="1"/></g>
+    </svg></div>
   </div>
   <div class="card" id="card">
     <div class="media" id="media"></div>
@@ -160,7 +188,7 @@
   <div class="score" id="finalScore"></div>
   <h1>Que la Force soit avec toi</h1>
   <p class="sub">Tu as passé les épreuves du Jedi. Voici ta récompense…</p>
-  <div class="big-saber" id="bigSaber"><div class="hilt"></div><div class="blade"></div></div>
+  <div class="big-saber" id="bigSaber"></div>
   <div class="voucher" id="voucher">
     <div class="tag">BON CADEAU · CODE GALACTIQUE</div>
     <div class="amount" id="amount">50 $</div>
@@ -191,7 +219,14 @@ const CONFIG = {
     { label: "Choisir mon sabre", url: "https://saberforge.com/" },
     { label: "Autre forge : Vader's Vault", url: "https://vadersvault.com/" },
   ],
-  // Victory music (YouTube video id): Throne Room & Finale, conducted by John Williams.
+  // Audio files (in the audio/ folder). A missing file is skipped without breaking anything.
+  audio: {
+    narrator: "orus",                       // orus, charon or algenib (Gemini voices)
+    crawlMusic: "audio/main-title.mp3",     // music under the opening crawl
+    victoryMusic: "audio/throne-room.mp3",  // music on the reward screen
+    backgroundMusic: "audio/background.mp3", // soft loop during the questions (Binary Sunset)
+  },
+  // Backup victory music if audio/throne-room.mp3 is missing (YouTube id): Throne Room & Finale, conducted by John Williams.
   victoryVideo: "8uykDDIT9L0",
   crawl: {
     episode: "ÉPISODE L",
@@ -199,7 +234,7 @@ const CONFIG = {
     paragraphs: [
       "C'est une période de festivités dans la galaxie. Les cadeaux s'empilent sous les sapins, et la Force est puissante dans la famille.",
       "Le jeune ANTOINE, fan légendaire de la saga, se prépare à rejoindre les fans de toute la galaxie pour célébrer les cinquante ans de l'épopée.",
-      "Mais avant de recevoir sa récompense, il doit prouver sa valeur. Sept épreuves l'attendent. Seul un vrai Jedi saura y répondre…",
+      "Mais avant de recevoir sa récompense, il doit prouver sa valeur. Huit épreuves l'attendent. Seul un vrai Jedi saura y répondre…",
     ],
   },
 };
@@ -208,10 +243,22 @@ const GIF = id => `https://i.giphy.com/media/${id}/giphy.gif`;
 
 /* Each question:
    - answers: accepted answers (case, accents, punctuation and small typos don't matter)
-   - number: if set, any answer containing this number (digits or French/English words) is right
+   - number: if set (a number or a list), any answer containing one of these numbers (digits or words) is right
    - traps: wrong answers that deserve a special reply
-   - media: { gif } or { sound: "r2" }; reveal: optional GIF shown after the answer */
+   - media: { gif } or { music: "audio/file.mp3" }; revealGif: optional GIF shown after the answer */
+// One saber piece per question, from the pommel to the kyber crystal (the last question).
+const PIECES = ["le pommeau", "la poignée", "le corps", "le collier", "le bouton d'activation", "le col", "l'émetteur", "le cristal kyber"];
+const TRAP_LUKE = "Haha, le piège classique ! Vader ne dit jamais « Luke » dans cette réplique.";
+const TRAP_ANH = "Piège ! En 1977, la Marche impériale n'existait pas encore.";
 const QUESTIONS = [
+  {
+    media: { gif: GIF("gPctdETbo6xfinPjEO") },
+    text: "Le Commandant Cody reçoit un appel de Palpatine. « It will be done, my lord. » Quel est le numéro de l'ordre ?",
+    answers: ["order 66", "ordre 66"],
+    number: 66,
+    hint: "Deux chiffres pareils. Celui qui fait peur… mais une fois de moins.",
+    reveal: "L'Ordre 66.",
+  },
   {
     media: { gif: GIF("xTiIzJSKB4l7xTouE8") },
     text: "Obi-Wan vient d'atterrir devant un général cyborg qui collectionne les sabres laser. Qu'est-ce que le général lui répond ?",
@@ -223,17 +270,9 @@ const QUESTIONS = [
     media: { gif: GIF("xT9DPpf0zTqRASyzTi") },
     text: "La réplique la plus mal citée du cinéma. Quel est le VRAI premier mot de Vader, juste avant « I am your father » ?",
     answers: ["no", "non"],
-    traps: { "luke": "Haha, le piège classique ! Vader ne dit jamais « Luke » dans cette réplique.", "luke i am your father": "Haha, le piège classique ! Vader ne dit jamais « Luke » dans cette réplique." },
+    traps: { "luke": TRAP_LUKE, "luke i am your father": TRAP_LUKE },
     hint: "Ce n'est PAS « Luke ». C'est une réponse à ce que Luke vient de dire.",
     reveal: "« No. I am your father. »",
-  },
-  {
-    media: { gif: GIF("gPctdETbo6xfinPjEO") },
-    text: "Le Commandant Cody reçoit un appel de Palpatine. « It will be done, my lord. » Quel est le numéro de l'ordre ?",
-    answers: ["order 66", "ordre 66"],
-    number: 66,
-    hint: "Deux chiffres pareils. Celui qui fait peur… mais une fois de moins.",
-    reveal: "L'Ordre 66.",
   },
   {
     media: { gif: GIF("93lAsxsekFNIMYegSC") },
@@ -245,27 +284,39 @@ const QUESTIONS = [
     revealGif: GIF("26nfqrDVHgus0tEOI"),
   },
   {
-    media: { sound: "r2" },
-    text: "Écoute bien (touche ▶). Qui parle ?",
-    answers: ["r2d2", "r2 d2", "r2", "d2r2", "d2 r2", "artoo", "artoo detoo", "r2-d2"],
-    hint: "Petit, bleu et blanc, et il a très mauvais caractère.",
-    reveal: "R2-D2 (D2-R2 en version française) !",
-    revealGif: GIF("3o84sGlteRWz9tAhig"),
+    media: { music: "audio/imperial-march.mp3" },
+    text: "Écoute (touche ▶). Cette marche est devenue l'hymne de l'Empire. Dans quel film l'entend-on pour la toute première fois ?",
+    answers: ["l'empire contre-attaque", "empire contre attaque", "the empire strikes back", "empire strikes back"],
+    number: [5, 1980],
+    traps: { "un nouvel espoir": TRAP_ANH, "a new hope": TRAP_ANH, "new hope": TRAP_ANH, "episode 4": TRAP_ANH, "episode iv": TRAP_ANH, "4": TRAP_ANH, "1977": TRAP_ANH, "la guerre des etoiles": TRAP_ANH, "star wars": TRAP_ANH },
+    hint: "Pas le premier film de 1977… mais celui qui suit.",
+    reveal: "L'Empire contre-attaque (1980). Elle n'existait pas en 1977 !",
+    revealGif: GIF("hyBjcpooaAwuY"),
   },
   {
-    media: { gif: GIF("l3fZBXlQfKQ0Ku0ta") },
-    text: "Luke regarde le double coucher de soleil. Sur quelle planète est-il ?",
-    answers: ["tatooine", "tatouine"],
-    hint: "Une planète désertique, loin de tout… la même que celle d'Anakin.",
-    reveal: "Tatooine.",
+    media: { music: "audio/duel-of-the-fates.mp3" },
+    text: "Écoute (touche ▶). Quel est le titre de ce morceau ?",
+    answers: ["duel of the fates", "duel des destins", "le duel des destins", "duel of fates"],
+    hint: "C'est un duel… mais un duel de quoi ? (En anglais : « Duel of the… »)",
+    reveal: "« Duel of the Fates » : Qui-Gon et Obi-Wan contre Darth Maul.",
+    revealGif: GIF("e7FOBuKCDtwWI"),
   },
   {
-    media: { gif: GIF("X7ETc7PHWOnkpncTFT") },
-    text: "Dernière épreuve, Padawan : de quelle couleur est le sabre laser de Mace Windu ?",
-    answers: ["violet", "mauve", "purple", "pourpre", "mauve violet", "violette", "lilas", "magenta"],
-    hint: "Mélange le rouge des Sith et le bleu des Jedi…",
-    reveal: "Violet ! Samuel L. Jackson l'a exigé pour se repérer dans les batailles.",
-    revealGif: GIF("xTiIzRCKNHzcBflO0g"),
+    media: { gif: GIF("xTiIzRdLmC5T75p0S4") },
+    text: "Tout le monde l'appelle Palpatine ou Dark Sidious. Mais quel est son PRÉNOM ?",
+    answers: ["sheev", "sheev palpatine"],
+    traps: { "palpatine": "Ça, c'est son nom de famille ! On cherche son prénom.", "sidious": "Ça, c'est son nom de Sith ! On cherche son prénom.", "darth sidious": "Ça, c'est son nom de Sith ! On cherche son prénom.", "dark sidious": "Ça, c'est son nom de Sith ! On cherche son prénom." },
+    hint: "Cinq lettres, commence par « Sh ». Il a été révélé officiellement seulement en 2014.",
+    reveal: "Sheev Palpatine. Personne ne l'appelle comme ça… sauf les vrais fans.",
+  },
+  {
+    media: { gif: GIF("0YWVfQ2kY6qGLuTW3l") },
+    text: "Dernière épreuve, Padawan : Luke vient délivrer Leia sur l'Étoile de la Mort. Quel est le numéro de sa cellule ?",
+    answers: ["2187", "cellule 2187", "cell 2187"],
+    number: 2187,
+    hint: "Quatre chiffres. Bloc de détention AA-23, cellule 21…",
+    reveal: "Cellule 2187, bloc de détention AA-23.",
+    revealGif: GIF("vzX4OAfFKhpzG"),
   },
 ];
 
@@ -282,6 +333,7 @@ function normalize(s) {
     .replace(/\s+/g, " ").trim();
 }
 function compact(s) { return s.replace(/ /g, ""); }
+function sameDigits(a, b) { return a.replace(/\D/g, "") === b.replace(/\D/g, ""); }
 function levenshtein(a, b) {
   const m = a.length, n = b.length;
   const d = Array.from({ length: m + 1 }, (_, i) => [i, ...Array(n).fill(0)]);
@@ -293,13 +345,15 @@ function levenshtein(a, b) {
 function allowedTypos(len, s = "") { if (/\d/.test(s)) return 0; return len <= 3 ? 0 : len <= 5 ? 1 : len <= 9 ? 2 : 3; }
 
 const NUMBER_WORDS = {
-  "douze": 12, "twelve": 12, "onze": 11, "treize": 13,
+  "douze": 12, "twelve": 12, "onze": 11, "treize": 13, "cinq": 5, "five": 5, "quatre": 4, "four": 4,
   "soixante six": 66, "soixantesix": 66, "sixty six": 66, "sixtysix": 66,
 };
 function extractNumbers(norm) {
   const out = (norm.match(/\d+/g) || []).map(Number);
   const c = compact(norm);
   for (const [w, v] of Object.entries(NUMBER_WORDS)) if (norm.includes(w) || c.includes(compact(w))) out.push(v);
+  const ROMAN = { i: 1, iv: 4, v: 5, vi: 6, ix: 9, x: 10 };
+  for (const word of norm.split(" ")) if (ROMAN[word]) out.push(ROMAN[word]);
   return out;
 }
 
@@ -307,15 +361,15 @@ function isCorrect(q, raw) {
   const input = normalize(raw);
   if (!input) return false;
   if (q.number !== undefined) {
-    const nums = extractNumbers(input);
-    if (nums.length) return nums.includes(q.number);
+    const targets = [].concat(q.number);
+    if (extractNumbers(input).some(n => targets.includes(n))) return true;
   }
   const ci = compact(input);
   for (const ans of q.answers) {
     const a = normalize(ans), ca = compact(a);
     if (!ca) continue;
     if (ci === ca) return true;
-    if (ca.length >= 4 && levenshtein(ci, ca) <= allowedTypos(ca.length, ca)) return true;
+    if (ca.length >= 4 && sameDigits(ci, ca) && levenshtein(ci, ca) <= allowedTypos(ca.length, ca)) return true;
     // the answer appears inside a longer sentence ("c'est Tatooine je pense")
     if (ca.length >= 4 && ci.includes(ca)) return true;
     // the answer appears as a whole word, with a typo or not
@@ -324,15 +378,14 @@ function isCorrect(q, raw) {
     for (let i = 0; i + aw <= words.length; i++) {
       const chunk = words.slice(i, i + aw).join("");
       if (chunk === ca) return true;
-      if (ca.length >= 4 && levenshtein(chunk, ca) <= allowedTypos(ca.length, ca)) return true;
+      if (ca.length >= 4 && sameDigits(chunk, ca) && levenshtein(chunk, ca) <= allowedTypos(ca.length, ca)) return true;
     }
   }
   return false;
 }
 function trapReply(q, raw) {
   if (!q.traps) return null;
-  const ci = compact(normalize(raw));
-  for (const [k, v] of Object.entries(q.traps)) if (compact(normalize(k)) === ci) return v;
+  for (const [k, v] of Object.entries(q.traps)) if (isCorrect({ answers: [k] }, raw)) return v;
   return null;
 }
 
@@ -353,8 +406,12 @@ function noiseBuffer(sec) {
   for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   return b;
 }
-function startHum() {
+let AMBIENT = 0.05;
+async function startHum() {
   audio(); if (humNodes) return;
+  humNodes = {};
+  const bg = await within(BUF.bg, 2500);
+  if (bg) { AMBIENT = 0.45; const h = playBuf(bg, { gain: AMBIENT, fadeIn: 3, loop: true }); humNodes = { g: h.g, stop: () => h.stop(1.5) }; if (clip && clip.playing) h.g.gain.setTargetAtTime(0.01, ctx.currentTime + 3.1, 0.3); return; }
   const g = ctx.createGain(); g.gain.value = 0; g.connect(master);
   const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 420; lp.connect(g);
   const o1 = ctx.createOscillator(); o1.type = "sawtooth"; o1.frequency.value = 90;
@@ -363,7 +420,7 @@ function startHum() {
   const lfoG = ctx.createGain(); lfoG.gain.value = 4; lfo.connect(lfoG); lfoG.connect(o1.frequency);
   o1.connect(lp); o2.connect(lp); o1.start(); o2.start(); lfo.start();
   g.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 1.5);
-  humNodes = { g };
+  humNodes = { g, stop: () => g.gain.setTargetAtTime(0, ctx.currentTime, 0.3) };
 }
 function ignite(color = "blue") {
   audio(); const t = ctx.currentTime;
@@ -401,31 +458,6 @@ function blasterMiss() {
   const f = ctx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = 2500;
   o.connect(f); f.connect(g); g.connect(master); o.start(t); o.stop(t + 0.32);
   if (navigator.vibrate) navigator.vibrate(120);
-}
-// A droid chatting: chirps, whistles and warbles
-function droidTalk(onLevel) {
-  audio(); let t = ctx.currentTime + 0.05; const start = t;
-  const out = ctx.createGain(); out.gain.value = 0.22; out.connect(master);
-  const an = ctx.createAnalyser(); an.fftSize = 64; out.connect(an);
-  const chirp = (f1, f2, dur, type = "sine", wobble = 0) => {
-    const o = ctx.createOscillator(); o.type = type;
-    o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    if (wobble) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = wobble; lg.gain.value = f1 * 0.15; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur); }
-    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + 0.01); g.gain.setValueAtTime(1, t + dur - 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.01); t += dur + 0.02 + Math.random() * 0.05;
-  };
-  const r = (a, b) => a + Math.random() * (b - a);
-  chirp(1800, 3200, 0.09); chirp(2600, 1400, 0.08); chirp(1500, 1500, 0.05, "square"); t += 0.08;
-  for (let i = 0; i < 9; i++) chirp(r(1200, 3500), r(900, 4000), r(0.04, 0.11), Math.random() < .3 ? "square" : "sine");
-  t += 0.12; chirp(900, 2400, 0.35, "sine", 18); t += 0.1;
-  chirp(3200, 1800, 0.07); chirp(2000, 3600, 0.07); chirp(3600, 3600, 0.04); chirp(2400, 1200, 0.22, "sine", 25);
-  t += 0.15; chirp(1600, 4200, 0.18); chirp(4000, 900, 0.3, "triangle");
-  const total = t - start;
-  if (onLevel) {
-    const data = new Uint8Array(an.frequencyBinCount);
-    const tick = () => { an.getByteFrequencyData(data); onLevel(data); if (ctx.currentTime < start + total + 0.1) requestAnimationFrame(tick); else onLevel(null); };
-    tick();
-  }
 }
 // Short brass-like fanfare for the opening and the reward
 function fanfare(big = false) {
@@ -479,49 +511,133 @@ $("crawlContent").innerHTML =
 // preload all GIFs early
 [...QUESTIONS.map(q => q.media.gif), ...QUESTIONS.map(q => q.revealGif)].filter(Boolean).forEach(u => { const i = new Image(); i.src = u; });
 
-let crawlTimer;
-$("startBtn").onclick = () => {
+/* ---------- Audio files (decoded once, played through the unlocked audio engine so phones allow them) ---------- */
+const BUF = {};
+function loadBuf(key, url) {
+  return BUF[key] = fetch(url).then(r => r.ok ? r.arrayBuffer() : null)
+    .then(ab => ab && new Promise((ok, ko) => audio0().decodeAudioData(ab, ok, ko)))
+    .catch(() => null);
+}
+function audio0() { if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); master = ctx.createGain(); master.gain.value = 0.8; master.connect(ctx.destination); } return ctx; }
+function playBuf(buf, { gain = 1, fadeIn = 0, onended, loop = false } = {}) {
+  audio(); const g = ctx.createGain(); g.connect(master);
+  const t = ctx.currentTime; g.gain.setValueAtTime(fadeIn ? 0.0001 : gain, t); if (fadeIn) g.gain.exponentialRampToValueAtTime(gain, t + fadeIn);
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = loop; src.connect(g); src.start();
+  const h = { src, g, playing: true,
+    to(v, sec) { const n = ctx.currentTime; g.gain.cancelScheduledValues(n); g.gain.setValueAtTime(g.gain.value, n); g.gain.linearRampToValueAtTime(v, n + sec); },
+    stop(sec = 0.4) { if (!h.playing) return; h.playing = false; h.to(0, sec); try { src.stop(ctx.currentTime + sec + 0.05); } catch (e) {} } };
+  src.onended = () => { h.playing = false; onended && onended(); };
+  return h;
+}
+const voice = CONFIG.audio.narrator;
+loadBuf("narrA", `audio/narration-${voice}-a.mp3`);
+loadBuf("narrB", `audio/narration-${voice}-b.mp3`);
+loadBuf("crawl", CONFIG.audio.crawlMusic);
+loadBuf("victory", CONFIG.audio.victoryMusic);
+loadBuf("bg", CONFIG.audio.backgroundMusic);
+QUESTIONS.forEach((q, i) => q.media.music && loadBuf("q" + i, q.media.music));
+QUESTIONS.forEach((q, i) => loadBuf("say" + i, `audio/question-${i + 1}.mp3`));
+const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+/* ---------- Intro: "long time ago" + crawl with music and narration ---------- */
+let introOver = false, introTracks = [];
+$("startBtn").onclick = async () => {
   audio();
-  show("longagoScreen"); $("longago").classList.add("show");
-  setTimeout(() => {
-    show("crawl"); fanfare(false);
-    requestAnimationFrame(() => $("crawl").classList.add("go"));
-    crawlTimer = setTimeout(startQuiz, 30000);
-  }, 4700);
+  show("longagoScreen");
+  const narrA = await within(BUF.narrA, 4000);
+  const longagoMs = Math.max(4700, narrA ? narrA.duration * 1000 + 1200 : 0);
+  $("longago").style.animationDuration = longagoMs + "ms"; $("longago").classList.add("show");
+  if (narrA) introTracks.push(playBuf(narrA, { gain: 1 }));
+  await wait(longagoMs);
+  if (introOver) return;
+  const [music, narrB] = await Promise.all([within(BUF.crawl, 3000), within(BUF.narrB, 3000)]);
+  show("crawl");
+  const voiceStart = music ? 3500 : 1800;
+  const crawlSec = narrB ? Math.max(34, (voiceStart / 1000 + narrB.duration) * 1.15 + 6) : 42;
+  document.querySelector("#crawl .content").style.animationDuration = crawlSec + "s";
+  requestAnimationFrame(() => $("crawl").classList.add("go"));
+  let m = null;
+  if (music) { m = playBuf(music, { gain: 1 }); introTracks.push(m); } else fanfare(false);
+  await wait(voiceStart);
+  if (introOver) return;
+  if (narrB) {
+    if (m) m.to(0.28, 1.2);
+    await new Promise(done => introTracks.push(playBuf(narrB, { gain: 1, onended: done })));
+    if (introOver) return;
+    if (m) m.to(0.8, 1.5);
+    await wait(3500);
+  } else await wait(26000);
+  startQuiz();
 };
-$("skipCrawl").onclick = () => { clearTimeout(crawlTimer); startQuiz(); };
+$("skipCrawl").onclick = () => startQuiz();
 
 let qi = 0, tries = 0, solved = 0, done = false;
 function startQuiz() {
   if (document.getElementById("quiz").classList.contains("active")) return;
+  introOver = true; introTracks.forEach(t => t.stop(1.5));
   hyperspace(true); setTimeout(() => hyperspace(false), 900);
   show("quiz"); startHum(); renderQuestion();
 }
 
+let mediaToken = 0;
 function setMedia(q, afterAnswer) {
-  const m = $("media"); m.innerHTML = "";
+  const m = $("media"); m.innerHTML = ""; const token = ++mediaToken;
   const gif = afterAnswer && q.revealGif ? q.revealGif : q.media.gif;
   if (gif) {
     m.innerHTML = `<span class="loading">Chargement…</span>`;
     const img = new Image(); img.alt = "";
-    img.onload = () => { m.innerHTML = ""; m.appendChild(img); };
-    img.onerror = () => { m.innerHTML = `<span class="loading">Signal perdu 📡</span>`; };
+    img.onload = () => { if (token !== mediaToken) return; m.innerHTML = ""; m.appendChild(img); };
+    img.onerror = () => { if (token !== mediaToken) return; m.innerHTML = `<span class="loading">Signal perdu 📡</span>`; };
     img.src = gif;
-  } else if (q.media.sound) {
-    m.innerHTML = `<div class="sound-box"><div class="bars" id="bars">${"<i></i>".repeat(14)}</div><button class="btn blue" id="playSound" type="button">▶ Écouter</button></div>`;
-    $("playSound").onclick = () => {
-      const bars = [...m.querySelectorAll(".bars i")];
-      droidTalk(data => bars.forEach((b, i) => b.style.height = data ? (8 + (data[i + 6] || 0) / 255 * 40) + "px" : "8px"));
+  } else if (q.media.music) {
+    m.innerHTML = `<div class="sound-box"><div class="bars">${"<i></i>".repeat(14)}</div><button class="btn blue" id="playSound" type="button">▶ Écouter</button></div>`;
+    const bars = [...m.querySelectorAll(".bars i")], btn = $("playSound");
+    btn.onclick = async () => {
+      if (clip && clip.playing) { stopClip(); return; }
+      btn.textContent = "Chargement…";
+      const buf = await BUF["q" + qi];
+      if (!buf) { btn.textContent = "Musique manquante 📡"; return; }
+      stopNarration();
+      setAmbient(0.008);
+      clip = playBuf(buf, { gain: 1, fadeIn: 0.05, onended: () => { btn.textContent = "▶ Réécouter"; humBack(); } });
+      btn.textContent = "■ Arrêter";
+      const an = ctx.createAnalyser(); an.fftSize = 64; clip.g.connect(an);
+      const data = new Uint8Array(an.frequencyBinCount), mine = clip;
+      (function tick() {
+        an.getByteFrequencyData(data);
+        bars.forEach((b, i) => b.style.height = mine.playing ? (8 + data[i + 1] / 255 * 40) + "px" : "8px");
+        if (mine.playing) requestAnimationFrame(tick);
+      })();
     };
   }
 }
+let clip = null, narration = null;
+// The narrator reads each question once, over the background music (lowered while he speaks)
+async function narrate(k, delay) {
+  stopNarration();
+  const buf = await BUF["say" + k];
+  await wait(delay);
+  if (!buf || qi !== k || done || (clip && clip.playing)) return;
+  setAmbient(AMBIENT * 0.4);
+  const n = playBuf(buf, { gain: 1, onended: () => { if (narration === n) { narration = null; if (!(clip && clip.playing)) humBack(); } } });
+  narration = n;
+}
+function setAmbient(v, tc = 0.3) {
+  if (!humNodes || !humNodes.g) return;
+  const g = humNodes.g.gain, n = ctx.currentTime;
+  g.cancelScheduledValues(n); g.setValueAtTime(g.value, n); g.setTargetAtTime(v, n, tc);
+}
+function stopNarration() { if (narration) { narration.stop(0.4); narration = null; } }
+function humBack() { setAmbient(AMBIENT, 0.5); }
+function stopClip() { if (clip && clip.playing) { clip.stop(0.3); const b = $("playSound"); if (b) b.textContent = "▶ Réécouter"; } humBack(); }
 
 function renderQuestion() {
-  const q = QUESTIONS[qi]; tries = 0; done = false;
+  const q = QUESTIONS[qi]; tries = 0; done = false; stopClip();
   $("card").classList.remove("win");
   $("progressLabel").textContent = `${qi + 1} / ${QUESTIONS.length}`;
-  $("progressBlade").style.width = (qi / QUESTIONS.length * 100) + "%";
-  $("qNum").textContent = qi === QUESTIONS.length - 1 ? "ÉPREUVE FINALE" : `ÉPREUVE ${qi + 1}`;
+  $("qNum").textContent = (qi === QUESTIONS.length - 1 ? "ÉPREUVE FINALE" : `ÉPREUVE ${qi + 1}`) + " · " + PIECES[qi].toUpperCase();
+  paintSaber();
   $("qText").textContent = q.text;
   $("answer").value = ""; $("answer").disabled = false; $("sendBtn").disabled = false;
   $("feedback").textContent = ""; $("feedback").className = "feedback";
@@ -529,19 +645,21 @@ function renderQuestion() {
   $("revealBtn").classList.add("hidden"); $("nextBtn").classList.add("hidden");
   setMedia(q, false);
   $("quiz").scrollTop = 0;
+  if (ctx) narrate(qi, qi === 0 ? 1600 : 700);
 }
 
 const CHEERS = ["Bien joué, jeune Padawan !", "La Force est puissante en toi.", "Impressionnant. Très impressionnant.", "C'est exact !", "Un vrai Jedi !", "Parfait !", "Maître Yoda serait fier."];
 function finishQuestion(won) {
-  const q = QUESTIONS[qi]; done = true;
+  const q = QUESTIONS[qi]; done = true; stopNarration();
   $("answer").disabled = true; $("sendBtn").disabled = true;
   $("revealBtn").classList.add("hidden"); $("hint").classList.remove("show");
   $("feedback").className = "feedback " + (won ? "good" : "");
   $("feedback").textContent = (won ? CHEERS[qi % CHEERS.length] + " " : "La réponse : ") + q.reveal;
   if (won) { solved++; $("card").classList.add("win"); swing(); }
-  if (q.revealGif) setMedia(q, true);
-  $("progressBlade").style.width = ((qi + 1) / QUESTIONS.length * 100) + "%";
-  $("nextBtn").textContent = qi === QUESTIONS.length - 1 ? "Ma récompense ›" : "Suivant ›";
+  if (q.revealGif) { if (q.media.music) { const keep = clip; clip = null; setMedia(q, true); clip = keep; } else setMedia(q, true); }
+  attachPiece(qi);
+  if (qi === QUESTIONS.length - 1) { $("nextBtn").textContent = "Allumer le sabre ›"; setTimeout(() => { if (!$("final").classList.contains("active")) showFinal(); }, 2600); }
+  else $("nextBtn").textContent = "Suivant ›";
   $("nextBtn").classList.remove("hidden");
   $("answer").blur();
 }
@@ -561,25 +679,72 @@ $("answerForm").onsubmit = e => {
   $("answer").select();
 };
 $("revealBtn").onclick = () => finishQuestion(false);
+
+const attached = new Set();
+function paintSaber() {
+  document.querySelectorAll("#saberSvg .piece").forEach(p => {
+    const k = +p.dataset.p;
+    p.classList.toggle("on", attached.has(k));
+    p.classList.toggle("next", k === qi && !attached.has(k));
+  });
+}
+function attachPiece(k) {
+  attached.add(k); paintSaber();
+  clank(k === PIECES.length - 1);
+}
+// Metallic "clack" when a piece locks in place (a shimmer for the crystal)
+function clank(crystal) {
+  audio(); const t = ctx.currentTime + 0.05;
+  const n = ctx.createBufferSource(); n.buffer = noiseBuffer(0.12);
+  const f = ctx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 2400; f.Q.value = 3;
+  const g = ctx.createGain(); g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.1);
+  n.connect(f); f.connect(g); g.connect(master); n.start(t);
+  (crystal ? [880, 1320, 1760, 2640] : [1900, 2850]).forEach((fr, i) => {
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.type = crystal ? "sine" : "triangle"; o.frequency.value = fr;
+    const st = t + (crystal ? i * 0.09 : 0), d = crystal ? 1.2 : 0.18;
+    og.gain.setValueAtTime(0.0001, st); og.gain.exponentialRampToValueAtTime(crystal ? 0.12 : 0.08, st + 0.01); og.gain.exponentialRampToValueAtTime(0.0001, st + d);
+    o.connect(og); og.connect(master); o.start(st); o.stop(st + d + 0.05);
+  });
+}
 $("nextBtn").onclick = () => {
   if (qi < QUESTIONS.length - 1) { qi++; hyperspace(true); setTimeout(() => hyperspace(false), 500); renderQuestion(); }
   else showFinal();
 };
 
-function showFinal() {
-  show("final");
-  if (humNodes) humNodes.g.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.5);
-  $("finalScore").textContent = `${solved} / ${QUESTIONS.length} ÉPREUVES RÉUSSIES`;
-  if (solved === QUESTIONS.length) $("finalScore").textContent = `${solved} / ${QUESTIONS.length} : SANS FAUTE, MAÎTRE JEDI`;
+let victory = null;
+async function showFinal() {
+  stopClip(); show("final");
+  if (humNodes && humNodes.stop) humNodes.stop();
+  $("finalScore").textContent = solved === QUESTIONS.length
+    ? `SABRE COMPLET · ${QUESTIONS.length} / ${QUESTIONS.length} PIÈCES · SANS FAUTE, MAÎTRE JEDI`
+    : `SABRE COMPLET · ${QUESTIONS.length} / ${QUESTIONS.length} PIÈCES ASSEMBLÉES`;
   $("amount").textContent = CONFIG.amount;
   $("fine").textContent = CONFIG.voucherText;
   $("from").textContent = CONFIG.signature;
   $("shops").innerHTML = CONFIG.shops.map((s, i) =>
     `<a href="${s.url}" target="_blank" rel="noopener"><button class="btn ${i ? "blue" : ""}" style="width:100%;${i ? "font-size:12px;padding:11px" : ""}">${s.label}</button></a>`).join("");
-  setTimeout(() => { ignite("red"); $("bigSaber").classList.add("on"); }, 400);
-  setTimeout(() => { $("voucher").classList.add("show"); fanfare(true); }, 1500);
+  // own copy of the gradients: the quiz screen (and its SVG defs) is hidden now
+  const tmp = document.createElement("div");
+  tmp.innerHTML = $("saberSvg").outerHTML.replace(/id="(metal|darkmetal|glow)"/g, 'id="$1-big"').replace(/url\(#(metal|darkmetal|glow)\)/g, "url(#$1-big)");
+  const big = tmp.firstElementChild; big.id = "bigSaberSvg"; big.setAttribute("viewBox", "-2 0 602 60");
+  big.querySelectorAll(".piece").forEach(p => { p.classList.remove("next"); p.classList.add("on"); p.style.animation = "none"; });
+  big.querySelector(".crystal").style.animation = "kyber 1.6s ease-in-out infinite";
+  $("bigSaber").innerHTML = ""; $("bigSaber").appendChild(big);
+  setTimeout(() => {
+    ignite("red"); big.classList.add("lit");
+    const fl = $("flash"); fl.classList.remove("go"); void fl.offsetWidth; fl.classList.add("go");
+    document.body.classList.remove("shake-screen"); void document.body.offsetWidth; document.body.classList.add("shake-screen");
+    if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
+  }, 900);
+  const buf = await within(BUF.victory, 1500);
+  if (buf) $("musicBtn").textContent = "■ Couper la musique";
+  setTimeout(() => {
+    $("voucher").classList.add("show");
+    if (buf) victory = playBuf(buf, { gain: 0.9, fadeIn: 0.3 }); else fanfare(true);
+  }, 2300);
 }
 $("musicBtn").onclick = () => {
+  if (victory) { victory.stop(1); $("musicBtn").classList.add("hidden"); return; }
   $("musicSlot").innerHTML = `<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${CONFIG.victoryVideo}?autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
   $("musicBtn").classList.add("hidden");
 };
@@ -588,7 +753,7 @@ $("musicBtn").onclick = () => {
 (function testHash() {
   const h = location.hash;
   if (h === "#fin") { audio(); showFinal(); }
-  else if (/^#q\d+$/.test(h)) { qi = Math.min(QUESTIONS.length, +h.slice(2)) - 1; show("quiz"); renderQuestion(); }
+  else if (/^#q\d+$/.test(h)) { qi = Math.min(QUESTIONS.length, +h.slice(2)) - 1; for (let k = 0; k < qi; k++) attached.add(k); show("quiz"); renderQuestion(); }
 })();
 </script>
 </body>
