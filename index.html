@@ -117,6 +117,30 @@
   .shops a { text-decoration: none; display: block; }
   .music { width: 100%; max-width: 520px; margin: 22px 0 30px; }
   .music .yt { width: 100%; aspect-ratio: 16/9; border: 0; border-radius: 12px; margin-top: 12px; }
+  .yt-hidden { position: absolute; width: 200px; height: 200px; left: -9999px; border: 0; }
+
+  /* ---------- Duel ---------- */
+  #duel { text-align: center; }
+  #duel .incoming { font-family: "Orbitron", sans-serif; color: var(--red); letter-spacing: .3em; font-size: 12px; text-transform: uppercase; animation: blink 1.2s steps(2) infinite; }
+  #duel h1 { font-family: "Orbitron", sans-serif; font-weight: 800; color: var(--gold); font-size: clamp(34px, 11vw, 60px); line-height: 1.05; margin: 10px 0 6px; text-shadow: 0 0 22px rgba(255,232,31,.45); }
+  #duel p { font-size: 20px; line-height: 1.4; max-width: 440px; margin: 0 0 24px; }
+  #duel .btn { opacity: 0; pointer-events: none; transition: opacity .8s; }
+  #duel .btn.show { opacity: 1; pointer-events: auto; }
+  .clash { width: 100%; max-width: 420px; height: auto; overflow: visible; margin: 10px 0; }
+  .clash .sab { transform-box: view-box; }
+  .clash .s1 { transform-origin: 70px 230px; animation: swing1 1.7s ease-in-out infinite; }
+  .clash .s2 { transform-origin: 330px 230px; animation: swing2 1.7s ease-in-out infinite; }
+  .clash .spark { transform-box: fill-box; transform-origin: center; animation: spark 1.7s ease-out infinite; }
+  @keyframes swing1 { 0%,100% { transform: rotate(-24deg); } 45%,55% { transform: none; } }
+  @keyframes swing2 { 0%,100% { transform: rotate(24deg); } 45%,55% { transform: none; } }
+  @keyframes spark { 0%,42% { opacity: 0; transform: scale(.2); } 48% { opacity: 1; transform: scale(1.3); } 68%,100% { opacity: 0; transform: scale(.5); } }
+
+  /* ---------- Rainy planet (question 6) ---------- */
+  .rain-scene { width: 100%; height: 100%; }
+  .rain-scene .rain { animation: rain .5s linear infinite; }
+  .rain-scene .bolt { animation: bolt 5s linear infinite; }
+  @keyframes rain { to { transform: translate(-10px, 40px); } }
+  @keyframes bolt { 0%,88%,92%,100% { opacity: 0; } 90%,94% { opacity: .55; } }
   .score { color: var(--blue); font-family: "Orbitron", sans-serif; font-size: 12px; letter-spacing: .2em; margin-bottom: 6px; }
 </style>
 </head>
@@ -183,11 +207,25 @@
   </div>
 </section>
 
-<!-- 5. Reward -->
+<!-- 5. Duel: played for real in the living room, then the button leads to the reward -->
+<section id="duel" class="screen">
+  <div class="incoming">● Épreuve surprise</div>
+  <h1>Le duel</h1>
+  <svg class="clash" viewBox="0 0 400 240" aria-hidden="true">
+    <defs><filter id="clashGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+    <g class="sab s1"><g stroke-linecap="round"><path d="M100 196 L250 26" stroke="#ff2a2a" stroke-width="11" filter="url(#clashGlow)"/><path d="M100 196 L250 26" stroke="#fff" stroke-width="4"/><path d="M70 230 L98 198" stroke="#8a8a8a" stroke-width="13"/></g></g>
+    <g class="sab s2"><g stroke-linecap="round"><path d="M300 196 L150 26" stroke="#4bd5ee" stroke-width="11" filter="url(#clashGlow)"/><path d="M300 196 L150 26" stroke="#fff" stroke-width="4"/><path d="M330 230 L302 198" stroke="#8a8a8a" stroke-width="13"/></g></g>
+    <circle class="spark" cx="200" cy="83" r="26" fill="#fff" filter="url(#clashGlow)"/>
+  </svg>
+  <p id="duelText"></p>
+  <button class="btn" id="duelBtn" type="button"></button>
+</section>
+
+<!-- 6. Reward -->
 <section id="final" class="screen scroll">
   <div class="score" id="finalScore"></div>
   <h1>Que la Force soit avec toi</h1>
-  <p class="sub">Tu as passé les épreuves du Jedi. Voici ta récompense…</p>
+  <p class="sub">Tu as vaincu Alex en duel. Ce sabre est à toi pour de bon. Voici ta récompense…</p>
   <div class="big-saber" id="bigSaber"></div>
   <div class="voucher" id="voucher">
     <div class="tag">BON CADEAU · CODE GALACTIQUE</div>
@@ -215,19 +253,24 @@ const CONFIG = {
   signature: "— Ton cousin Alex. Joyeux Noël, et que la Force soit avec toi.",
   // Shops shown on the voucher (first one is the main button).
   shops: [
-    // TODO Alex: replace the first url with the Vader saber page you found.
-    { label: "Choisir mon sabre", url: "https://saberforge.com/" },
+    { label: "Voir le sabre de Vader", url: "https://lightsaber.com/products/darth-vader-se-lightsaber" },
     { label: "Autre forge : Vader's Vault", url: "https://vadersvault.com/" },
   ],
   // Audio files (in the audio/ folder). A missing file is skipped without breaking anything.
   audio: {
     narrator: "orus",                       // orus, charon or algenib (Gemini voices)
     crawlMusic: "audio/main-title.mp3",     // music under the opening crawl
-    victoryMusic: "audio/throne-room.mp3",  // music on the reward screen
+    duelMusic: "audio/duel-long.mp3",       // loops during the duel (falls back to a loop of the short clip)
+    duelMusicFallback: "audio/duel-loop.mp3",
+    victoryMusic: "audio/throne-room.mp3",  // loops on the reward screen
     backgroundMusic: "audio/background.mp3", // soft loop during the questions (Binary Sunset)
   },
   // Backup victory music if audio/throne-room.mp3 is missing (YouTube id): Throne Room & Finale, conducted by John Williams.
   victoryVideo: "8uykDDIT9L0",
+  duel: {
+    text: "Ton sabre est complet. Mais un sabre laser, ça se mérite… Alex te défie en duel !",
+    button: "J'ai vaincu Alex ›",
+  },
   crawl: {
     episode: "ÉPISODE L",
     title: "LE RÉVEIL DU CADEAU",
@@ -294,12 +337,11 @@ const QUESTIONS = [
     revealGif: GIF("hyBjcpooaAwuY"),
   },
   {
-    media: { music: "audio/duel-of-the-fates.mp3" },
-    text: "Écoute (touche ▶). Quel est le titre de ce morceau ?",
-    answers: ["duel of the fates", "duel des destins", "le duel des destins", "duel of fates"],
-    hint: "C'est un duel… mais un duel de quoi ? (En anglais : « Duel of the… »)",
-    reveal: "« Duel of the Fates » : Qui-Gon et Obi-Wan contre Darth Maul.",
-    revealGif: GIF("e7FOBuKCDtwWI"),
+    media: { scene: "rain" },
+    text: "Sous une pluie sans fin, Obi-Wan découvre une armée secrète de clones. Comment s'appelle cette planète ?",
+    answers: ["kamino"],
+    hint: "Six lettres, commence par « K ». Quelqu'un l'avait effacée des archives Jedi.",
+    reveal: "Kamino, la planète des cloneurs.",
   },
   {
     media: { gif: GIF("xTiIzRdLmC5T75p0S4") },
@@ -533,6 +575,8 @@ const voice = CONFIG.audio.narrator;
 loadBuf("narrA", `audio/narration-${voice}-a.mp3`);
 loadBuf("narrB", `audio/narration-${voice}-b.mp3`);
 loadBuf("crawl", CONFIG.audio.crawlMusic);
+loadBuf("narrDuel", `audio/narration-${voice}-duel.mp3`);
+BUF.duel = loadBuf("duelLong", CONFIG.audio.duelMusic).then(b => b || loadBuf("duelShort", CONFIG.audio.duelMusicFallback));
 loadBuf("victory", CONFIG.audio.victoryMusic);
 loadBuf("bg", CONFIG.audio.backgroundMusic);
 QUESTIONS.forEach((q, i) => q.media.music && loadBuf("q" + i, q.media.music));
@@ -580,6 +624,15 @@ function startQuiz() {
   show("quiz"); startHum(); renderQuestion();
 }
 
+const RAIN_SCENE = `<svg class="rain-scene" viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs><linearGradient id="rsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b1622"/><stop offset="1" stop-color="#3c5a6c"/></linearGradient></defs>
+  <rect width="320" height="180" fill="url(#rsky)"/><rect class="bolt" width="320" height="180" fill="#cfeaff"/>
+  <g fill="#15232e"><ellipse cx="160" cy="92" rx="66" ry="13"/><path d="M112 88 Q160 44 208 88Z"/><rect x="158" y="42" width="4" height="26"/><path d="M128 98 L140 98 L134 150 L126 150Z M180 98 L192 98 L194 150 L186 150Z M154 100 L166 100 L164 150 L156 150Z"/>
+  <ellipse cx="54" cy="112" rx="32" ry="7"/><path d="M30 110 Q54 86 78 110Z"/><rect x="48" y="114" width="12" height="36"/><ellipse cx="270" cy="108" rx="36" ry="8"/><path d="M243 106 Q270 78 297 106Z"/><rect x="263" y="112" width="14" height="38"/></g>
+  <g fill="#bfe9ff"><rect x="118" y="90" width="84" height="2"/><rect x="34" y="111" width="40" height="1.5"/><rect x="248" y="107" width="44" height="1.5"/></g>
+  <path d="M0 146 Q20 138 40 146 T80 146 T120 146 T160 146 T200 146 T240 146 T280 146 T320 146 V180 H0Z" fill="#0d1a24"/>
+  <g class="rain" stroke="#cfe6f2" stroke-opacity=".45">${Array.from({ length: 90 }, (_, i) => { const x = (i * 73) % 340, y = (i * 47) % 40 + Math.floor(i / 18) * 40 - 40; return `<path d="M${x} ${y} l-3 12"/>`; }).join("")}</g>
+</svg>`;
 let mediaToken = 0;
 function setMedia(q, afterAnswer) {
   const m = $("media"); m.innerHTML = ""; const token = ++mediaToken;
@@ -590,6 +643,8 @@ function setMedia(q, afterAnswer) {
     img.onload = () => { if (token !== mediaToken) return; m.innerHTML = ""; m.appendChild(img); };
     img.onerror = () => { if (token !== mediaToken) return; m.innerHTML = `<span class="loading">Signal perdu 📡</span>`; };
     img.src = gif;
+  } else if (q.media.scene) {
+    m.innerHTML = RAIN_SCENE;
   } else if (q.media.music) {
     m.innerHTML = `<div class="sound-box"><div class="bars">${"<i></i>".repeat(14)}</div><button class="btn blue" id="playSound" type="button">▶ Écouter</button></div>`;
     const bars = [...m.querySelectorAll(".bars i")], btn = $("playSound");
@@ -658,7 +713,7 @@ function finishQuestion(won) {
   if (won) { solved++; $("card").classList.add("win"); swing(); }
   if (q.revealGif) { if (q.media.music) { const keep = clip; clip = null; setMedia(q, true); clip = keep; } else setMedia(q, true); }
   attachPiece(qi);
-  if (qi === QUESTIONS.length - 1) { $("nextBtn").textContent = "Allumer le sabre ›"; setTimeout(() => { if (!$("final").classList.contains("active")) showFinal(); }, 2600); }
+  if (qi === QUESTIONS.length - 1) { $("nextBtn").textContent = "Allumer le sabre ›"; setTimeout(() => { showDuel(); }, 2600); }
   else $("nextBtn").textContent = "Suivant ›";
   $("nextBtn").classList.remove("hidden");
   $("answer").blur();
@@ -708,11 +763,35 @@ function clank(crystal) {
 }
 $("nextBtn").onclick = () => {
   if (qi < QUESTIONS.length - 1) { qi++; hyperspace(true); setTimeout(() => hyperspace(false), 500); renderQuestion(); }
-  else showFinal();
+  else showDuel();
 };
+
+/* ---------- Duel: music loops until Antoine wins ---------- */
+let duelStarted = false, duelMusic = null, wakeLock = null;
+// A phone that goes to sleep cuts the music, so keep the screen on during the duel
+async function keepAwake() { try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {} }
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState !== "visible") return;
+  if (ctx && ctx.state !== "running") ctx.resume();
+  if (duelStarted) keepAwake();
+});
+async function showDuel() {
+  if (duelStarted) return;
+  duelStarted = true; stopClip(); stopNarration(); show("duel"); keepAwake();
+  if (humNodes && humNodes.stop) humNodes.stop();
+  $("duelText").textContent = CONFIG.duel.text; $("duelBtn").textContent = CONFIG.duel.button;
+  ignite("red"); setTimeout(() => ignite("blue"), 700);
+  setTimeout(() => $("duelBtn").classList.add("show"), 6000);
+  const [music, say] = await Promise.all([within(BUF.duel, 4000), within(BUF.narrDuel, 4000)]);
+  if ($("final").classList.contains("active")) return;
+  if (music) duelMusic = playBuf(music, { gain: say ? 0.35 : 1, loop: true });
+  if (say) narration = playBuf(say, { gain: 1, onended: () => { narration = null; if (duelMusic && duelMusic.playing) duelMusic.to(1, 1.2); } });
+}
+$("duelBtn").onclick = () => { stopNarration(); if (duelMusic) duelMusic.stop(1); swing(); showFinal(); };
 
 let victory = null;
 async function showFinal() {
+  if ($("final").classList.contains("active")) return;
   stopClip(); show("final");
   if (humNodes && humNodes.stop) humNodes.stop();
   $("finalScore").textContent = solved === QUESTIONS.length
@@ -736,23 +815,22 @@ async function showFinal() {
     document.body.classList.remove("shake-screen"); void document.body.offsetWidth; document.body.classList.add("shake-screen");
     if (navigator.vibrate) navigator.vibrate([60, 40, 120]);
   }, 900);
+  setTimeout(() => $("voucher").classList.add("show"), 2300);
   const buf = await within(BUF.victory, 1500);
-  if (buf) $("musicBtn").textContent = "■ Couper la musique";
-  setTimeout(() => {
-    $("voucher").classList.add("show");
-    if (buf) victory = playBuf(buf, { gain: 0.9, fadeIn: 0.3 }); else fanfare(true);
-  }, 2300);
+  if (buf) victory = playBuf(buf, { gain: 0.9, fadeIn: 0.3, loop: true });
+  else { fanfare(true); $("musicSlot").innerHTML = `<iframe class="yt-hidden" src="https://www.youtube-nocookie.com/embed/${CONFIG.victoryVideo}?autoplay=1&playsinline=1&loop=1&playlist=${CONFIG.victoryVideo}" allow="autoplay; encrypted-media"></iframe>`; }
+  $("musicBtn").textContent = "■ Couper la musique";
 }
 $("musicBtn").onclick = () => {
-  if (victory) { victory.stop(1); $("musicBtn").classList.add("hidden"); return; }
-  $("musicSlot").innerHTML = `<iframe class="yt" src="https://www.youtube-nocookie.com/embed/${CONFIG.victoryVideo}?autoplay=1&playsinline=1" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
-  $("musicBtn").classList.add("hidden");
+  if (victory) victory.stop(1);
+  $("musicSlot").innerHTML = ""; $("musicBtn").classList.add("hidden");
 };
 
-// Test shortcuts for Alex: add #q3 to the address to jump to question 3, or #fin for the reward.
+// Test shortcuts for Alex: add #q3 to the address to jump to question 3, #duel for the duel, or #fin for the reward.
 (function testHash() {
   const h = location.hash;
   if (h === "#fin") { audio(); showFinal(); }
+  else if (h === "#duel") { audio(); showDuel(); }
   else if (/^#q\d+$/.test(h)) { qi = Math.min(QUESTIONS.length, +h.slice(2)) - 1; for (let k = 0; k < qi; k++) attached.add(k); show("quiz"); renderQuestion(); }
 })();
 </script>
